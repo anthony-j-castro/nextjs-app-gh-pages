@@ -1,5 +1,11 @@
+"use client";
+
 import Head from "next/head";
+import { useRef, useEffect } from "react";
 import Image from "next/image";
+import { wrap, Remote } from "comlink";
+import type { ServerWorker } from "~/workers/server";
+
 import { Geist, Geist_Mono } from "next/font/google";
 import styles from "~/styles/Home.module.css";
 
@@ -14,6 +20,23 @@ const geistMono = Geist_Mono({
 });
 
 export default function Home() {
+  const workerRef = useRef<Remote<ServerWorker>>(null);
+
+  useEffect(() => {
+    const init = async () => {
+      const worker = new Worker(
+        new URL("~/workers/server.ts", import.meta.url),
+        {
+          type: "module",
+        }
+      );
+
+      workerRef.current = wrap(worker);
+    };
+
+    init();
+  }, []);
+
   return (
     <>
       <Head>
@@ -111,6 +134,17 @@ export default function Home() {
             Go to nextjs.org →
           </a>
         </footer>
+        <div>
+          <button
+            onClick={async () => {
+              const hi = await workerRef.current?.handleRequest();
+
+              console.log("HI", hi);
+            }}
+          >
+            Click me!
+          </button>
+        </div>
       </div>
     </>
   );
